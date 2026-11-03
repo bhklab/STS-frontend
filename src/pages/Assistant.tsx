@@ -1,4 +1,4 @@
-import { SendHorizonal } from 'lucide-react';
+import { Download, SendHorizonal } from 'lucide-react';
 import React, { useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -34,6 +34,8 @@ interface Message {
 const Assistant: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [prompt, setPrompt] = useState('');
+    const [previous_queries, setPreviousQueries] = useState([]);
+    const [chat_log, setChatLog] = useState([]);
     const [loading, setLoading] = useState(false);
 
     const sendPrompt = async () => {
@@ -57,6 +59,27 @@ const Assistant: React.FC = () => {
         } finally {
             setLoading(false);
         }
+    };
+
+    const exportChatToMarkdown = () => {
+        if (messages.length === 0) return;
+
+        const markdownContent = [
+            `# Assistant Chat Log`,
+            `_Exported on ${new Date().toLocaleString()}_`,
+            '',
+            ...messages.map(message => `### ${message.role === 'user' ? 'User' : 'Assistant'}\n\n${message.text}\n`)
+        ].join('\n');
+
+        const blob = new Blob([markdownContent], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `assistant-chat-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.md`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     };
 
     return (
@@ -95,9 +118,18 @@ const Assistant: React.FC = () => {
                 <button
                     onClick={sendPrompt}
                     disabled={loading}
-                    className="p-3 rounded-md cursor-pointer bg-white border border-border/50 hover:bg-subsection-1 hover:border-subsection-3 focus:outline-none focus:border-subsection-3 focus:bg-subsection-1 group"
+                    title="Send message"
+                    className="p-3 rounded-md cursor-pointer bg-white border border-border/50 hover:bg-subsection-1 hover:border-subsection-3 focus:outline-none focus:border-subsection-3 focus:bg-subsection-1 group disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <SendHorizonal className="w-4 h-4 text-text-primary group-hover:text-primary group-focus:text-primary" />
+                </button>
+                <button
+                    onClick={exportChatToMarkdown}
+                    disabled={messages.length === 0}
+                    title="Export chat as Markdown"
+                    className="p-3 rounded-md cursor-pointer bg-white border border-border/50 hover:bg-subsection-1 hover:border-subsection-3 focus:outline-none focus:border-subsection-3 focus:bg-subsection-1 group disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <Download className="w-4 h-4 text-text-primary group-hover:text-primary group-focus:text-primary" />
                 </button>
             </div>
         </div>

@@ -50,5 +50,6 @@ gcloud run deploy sts-frontend \
   --memory 4Gi \
   --cpu 1 \
   --min-instances 0 \
-  --max-instances 2
+  --max-instances 2 \
+  --concurrency 4
 ```
