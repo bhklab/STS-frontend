@@ -27,20 +27,21 @@ const markdownStyles: Components = {
 
 // One chat bubble: either something the user typed or the assistant's reply
 interface Message {
-    role: 'user' | 'assistant';
+    role: 'user' | 'model';
     text: string;
+    queries?: string[];
 }
 
 const Assistant: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [prompt, setPrompt] = useState('');
-    const [previous_queries, setPreviousQueries] = useState([]);
-    const [chat_log, setChatLog] = useState([]);
     const [loading, setLoading] = useState(false);
 
     const sendPrompt = async () => {
         const question = prompt.trim(); // clean extra whitespace to help with token usage and prompt clarity
         if (!question || loading) return;
+
+        const history = messages;
 
         // Show the user's message right away and clear the input
         setMessages(previous => [...previous, { role: 'user', text: question }]);
@@ -48,13 +49,23 @@ const Assistant: React.FC = () => {
         setLoading(true);
 
         try {
-            const response = await apiClient.post('/api/assistant/chat', { prompt: question });
-            setMessages(previous => [...previous, { role: 'assistant', text: response.data.answer }]);
+            const response = await apiClient.post('/api/assistant/chat', {
+                prompt: question,
+                history
+            });
+            setMessages(previous => [
+                ...previous,
+                {
+                    role: 'model',
+                    text: response.data.answer,
+                    queries: response.data.queries ?? []
+                }
+            ]);
         } catch (error) {
             console.error('Assistant request failed:', error);
             setMessages(previous => [
                 ...previous,
-                { role: 'assistant', text: `Sorry, something went wrong. Please try again. ${error}` }
+                { role: 'model', text: `Sorry, something went wrong. Please try again. ${error}` }
             ]);
         } finally {
             setLoading(false);
@@ -94,7 +105,7 @@ const Assistant: React.FC = () => {
                                 : 'self-start bg-white rounded-md border border-border'
                         }`}
                     >
-                        {message.role === 'assistant' ? (
+                        {message.role === 'model' ? (
                             <Markdown remarkPlugins={[remarkGfm]} components={markdownStyles}>
                                 {message.text}
                             </Markdown>
