@@ -1,4 +1,4 @@
-import { Download, SendHorizonal } from 'lucide-react';
+import { Download, SendHorizonal, AppWindow, Telescope, Microscope, Hospital, ArrowUpRight } from 'lucide-react';
 import React, { useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -25,6 +25,34 @@ const markdownStyles: Components = {
     td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>
 };
 
+// Starter questions shown before the first message. Each card gets its own accent colour.
+const suggestions = [
+    {
+        title: 'Dataset Discovery',
+        question: 'What clinical and pre-clinical datasets exist and what data layers do they include?',
+        icon: AppWindow,
+        iconColours: 'bg-blue-50 text-blue-700'
+    },
+    {
+        title: 'Dataset Exploration',
+        question: 'Is ATRX expression different in LMS compared to other tissues?',
+        icon: Telescope,
+        iconColours: 'bg-emerald-50 text-emerald-700'
+    },
+    {
+        title: 'Preclinical Exploration',
+        question: 'What pre-clinical datasets have cell lines for Leiomyosarcoma or Rhabdomyosarcoma?',
+        icon: Microscope,
+        iconColours: 'bg-purple-50 text-purple-700'
+    },
+    {
+        title: 'Clinical Exploration',
+        question: 'In which sarcoma subtypes is MDM2 amplification most frequently observed?',
+        icon: Hospital,
+        iconColours: 'bg-amber-50 text-amber-700'
+    }
+];
+
 // One chat bubble: either something the user typed or the assistant's reply
 interface Message {
     role: 'user' | 'model';
@@ -37,8 +65,9 @@ const Assistant: React.FC = () => {
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const sendPrompt = async () => {
-        const question = prompt.trim(); // clean extra whitespace to help with token usage and prompt clarity
+    // Sends whatever is in the input box, or a specific question (used by the suggestion cards)
+    const sendPrompt = async (text: string = prompt) => {
+        const question = text.trim(); // clean extra whitespace to help with token usage and prompt clarity
         if (!question || loading) return;
 
         const history = messages;
@@ -94,8 +123,49 @@ const Assistant: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col bg-background h-[92vh] items-center">
-            <div className="flex flex-col gap-3 flex-1 w-[80%] overflow-y-auto mt-10 rounded-sm p-4">
+        <div className="flex flex-col bg-background h-screen items-center">
+            <div className="flex flex-col gap-3 flex-1 w-[80%] overflow-y-auto mt-20 rounded-sm p-2">
+                {messages.length === 0 && (
+                    <div className="flex flex-col gap-8 items-center justify-center h-full">
+                        <div className="flex flex-col gap-1 items-center text-center">
+                            <h1 className="text-headingXl font-semibold">
+                                Start your search with a question about the platform
+                            </h1>
+                            <p className="text-bodyMd text-text-secondary">
+                                Pick a suggestion below or type your own question.
+                            </p>
+                        </div>
+
+                        {/* Capped width keeps the cards from stretching too wide on large screens */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-3xl">
+                            {suggestions.map(suggestion => {
+                                const Icon = suggestion.icon;
+                                return (
+                                    <button
+                                        key={suggestion.title}
+                                        onClick={() => sendPrompt(suggestion.question)}
+                                        className="group flex flex-row gap-4 items-start h-full p-5 text-left bg-white border border-border rounded-xl cursor-pointer transition duration-200 hover:border-gray-300 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                                    >
+                                        <div
+                                            className={`flex items-center justify-center shrink-0 w-10 h-10 rounded-lg ${suggestion.iconColours}`}
+                                        >
+                                            <Icon className="w-5 h-5" />
+                                        </div>
+
+                                        <div className="flex flex-col gap-1 flex-1">
+                                            <span className="text-bodyMd font-semibold text-text-primary">
+                                                {suggestion.title}
+                                            </span>
+                                            <span className="text-bodySm text-text-secondary leading-relaxed">
+                                                {suggestion.question}
+                                            </span>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
                 {messages.map((message, index) => (
                     <div
                         key={index}
@@ -124,10 +194,10 @@ const Assistant: React.FC = () => {
                         if (event.key === 'Enter') sendPrompt();
                     }}
                     placeholder="Ask about the platform, datasets, and visualizations."
-                    className="border border-border/50 rounded-lg w-full text-bodyLg text-text-primary bg-white px-2 py-2 focus:outline-none focus:border-subsection-3"
+                    className="border border-border/50 rounded-lg w-full text-bodyLg text-text-primary placeholder:text-gray-400 placeholder:font-light bg-white px-2 py-2 focus:outline-none focus:border-subsection-3"
                 />
                 <button
-                    onClick={sendPrompt}
+                    onClick={() => sendPrompt()}
                     disabled={loading}
                     title="Send message"
                     className="p-3 rounded-md cursor-pointer bg-white border border-border/50 hover:bg-subsection-1 hover:border-subsection-3 focus:outline-none focus:border-subsection-3 focus:bg-subsection-1 group disabled:opacity-50 disabled:cursor-not-allowed"
