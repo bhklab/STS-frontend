@@ -132,7 +132,7 @@ const Assistant: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col bg-background h-screen items-center">
+        <div className="flex flex-col bg-background min-h-screen items-center">
             {messages.length > 0 ? (
                 <button
                     disabled={loading}
