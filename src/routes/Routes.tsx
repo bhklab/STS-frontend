@@ -5,6 +5,7 @@ import Visualizations from '../pages/Visualizations';
 import Datasets from '../pages/Datasets';
 import Docs from '../pages/Docs';
 import Assistant from '../pages/Assistant';
+import Login from '../pages/Login';
 
 const ProjectRoutes = () => {
     return (
@@ -15,6 +16,7 @@ const ProjectRoutes = () => {
             <Route path="/datasets" element={<Datasets />} />
             <Route path="/ai-assistant" element={<Assistant />} />
             <Route path="/docs" element={<Docs />} />
+            <Route path="/login" element={<Login />} />
         </Routes>
     );
 };
