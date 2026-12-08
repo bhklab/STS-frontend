@@ -133,6 +133,15 @@ const Assistant: React.FC = () => {
 
     return (
         <div className="flex flex-col bg-background h-screen items-center">
+            {messages.length > 0 ? (
+                <button
+                    disabled={loading}
+                    className={`fixed top-20 left-4 ${loading ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-primary'}`}
+                    onClick={() => setMessages([])}
+                >
+                    <SquarePen className="w-6 h-6 stroke-2 hover:stroke-[2.5]" />
+                </button>
+            ) : null}
             <div className="flex flex-col gap-3 flex-1 w-[80%] overflow-y-auto mt-20 rounded-sm p-2">
                 {messages.length === 0 && (
                     <div className="flex flex-col gap-4 items-center justify-center h-full">
@@ -170,12 +179,6 @@ const Assistant: React.FC = () => {
                         </div>
                     </div>
                 )}
-                {messages.length > 0 ? (
-                    <button className="text-primary cursor-pointer self-end" onClick={() => window.location.reload()}>
-                        <SquarePen className="w-6 h-6" />
-                    </button>
-                ) : null}
-
                 {messages.map((message, index) => (
                     <div
                         key={index}
@@ -224,7 +227,6 @@ const Assistant: React.FC = () => {
                         </button>
                     </div>
                 </div>
-
                 <button
                     onClick={exportChatToMarkdown}
                     disabled={messages.length === 0}
