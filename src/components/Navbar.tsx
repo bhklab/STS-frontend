@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Tooltip, type TooltipPassThroughOptions } from 'primereact/tooltip';
+import { CircleUser } from 'lucide-react';
 
 const tooltipPt: TooltipPassThroughOptions = {
     arrow: {
@@ -51,15 +52,14 @@ const Navbar: React.FC = () => {
         >
             <Tooltip target=".analyses" position="right" content="Coming Soon!" pt={tooltipPt} mouseTrack={false} />
             {/* <Tooltip target=".ai-assistant" position="right" content="Coming Soon!" pt={tooltipPt} mouseTrack={false} /> */}
-            <div className="flex flex-row gap-6">
-                <img
-                    src="/logos/sts_portal-logo-2.png"
-                    alt="logo"
-                    className="w-14 hover:cursor-pointer transition-transform duration-300 ease-out hover:-rotate-12"
-                    onClick={() => navigate('/')}
-                />
-
-                <div className="flex flex-row gap-4 items-center">
+            <div className="flex flex-row gap-4 w-full items-center justify-between">
+                <div className="flex flex-row gap-4">
+                    <img
+                        src="/logos/sts_portal-logo-2.png"
+                        alt="logo"
+                        className="w-14 hover:cursor-pointer transition-transform duration-300 ease-out hover:-rotate-12"
+                        onClick={() => navigate('/')}
+                    />
                     {navItems.map(item =>
                         item.comingSoon ? (
                             <button
@@ -104,17 +104,11 @@ const Navbar: React.FC = () => {
                         )
                     )}
                 </div>
+
+                <button className="text-primary cursor-pointer group" onClick={() => navigate('/login')}>
+                    <CircleUser className="w-7 h-7 group-hover:stroke-[2.25]" />
+                </button>
             </div>
-            <button
-                className="ml-auto flex items-center justify-center my-auto hover:cursor-pointer group absolute right-6"
-                onClick={() => navigate('/login')}
-            >
-                <div
-                    className={`w-5 h-5 transition-colors group-hover:bg-primary [mask-image:url(/icons/navbar/account.svg)] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center] ${
-                        location.pathname === '/login' ? 'bg-primary' : 'bg-gray-400'
-                    }`}
-                />
-            </button>
         </div>
     );
 };
