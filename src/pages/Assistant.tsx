@@ -1,5 +1,5 @@
 import { Download, SendHorizonal, AppWindow, Telescope, Microscope, Hospital, ArrowUpRight } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import apiClient from '../api/axiosClient';
@@ -64,6 +64,16 @@ const Assistant: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [prompt, setPrompt] = useState('');
     const [loading, setLoading] = useState(false);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    // Grow the text box to fit its content (up to the max height set in its classes).
+    // Runs whenever the text changes, so it also shrinks back to one line after sending.
+    useEffect(() => {
+        const textarea = textareaRef.current;
+        if (!textarea) return;
+        textarea.style.height = 'auto';
+        textarea.style.height = `${textarea.scrollHeight}px`;
+    }, [prompt]);
 
     // Sends whatever is in the input box, or a specific question (used by the suggestion cards)
     const sendPrompt = async (text: string = prompt) => {
@@ -126,15 +136,10 @@ const Assistant: React.FC = () => {
         <div className="flex flex-col bg-background h-screen items-center">
             <div className="flex flex-col gap-3 flex-1 w-[80%] overflow-y-auto mt-20 rounded-sm p-2">
                 {messages.length === 0 && (
-                    <div className="flex flex-col gap-8 items-center justify-center h-full">
-                        <div className="flex flex-col gap-1 items-center text-center">
-                            <h1 className="text-headingXl font-semibold">
-                                Start your search with a question about the platform
-                            </h1>
-                            <p className="text-bodyMd text-text-secondary">
-                                Pick a suggestion below or type your own question.
-                            </p>
-                        </div>
+                    <div className="flex flex-col gap-4 items-center justify-center h-full">
+                        <p className="text-bodyLg text-text-secondary">
+                            Pick a suggestion below or type your own question.
+                        </p>
 
                         {/* Capped width keeps the cards from stretching too wide on large screens */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-3xl">
@@ -175,6 +180,7 @@ const Assistant: React.FC = () => {
                                 : 'self-start bg-white rounded-md border border-border'
                         }`}
                     >
+                        <span className="text-headingXl">placeholder</span>
                         {message.role === 'model' ? (
                             <Markdown remarkPlugins={[remarkGfm]} components={markdownStyles}>
                                 {message.text}
@@ -186,31 +192,42 @@ const Assistant: React.FC = () => {
                 ))}
                 {loading && <p className="self-start text-text-primary/60 animate-pulse">Thinking...</p>}
             </div>
-            <div className="flex flex-row gap-2 items-center w-[80%] py-4">
-                <input
-                    value={prompt}
-                    onChange={event => setPrompt(event.target.value)}
-                    onKeyDown={event => {
-                        if (event.key === 'Enter') sendPrompt();
-                    }}
-                    placeholder="Ask about the platform, datasets, and visualizations."
-                    className="border border-border/50 rounded-lg w-full text-bodyLg text-text-primary placeholder:text-gray-400 placeholder:font-light bg-white px-2 py-2 focus:outline-none focus:border-subsection-3"
-                />
-                <button
-                    onClick={() => sendPrompt()}
-                    disabled={loading}
-                    title="Send message"
-                    className="p-3 rounded-md cursor-pointer bg-white border border-border/50 hover:bg-subsection-1 hover:border-subsection-3 focus:outline-none focus:border-subsection-3 focus:bg-subsection-1 group disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    <SendHorizonal className="w-4 h-4 text-text-primary group-hover:text-primary group-focus:text-primary" />
-                </button>
+            <div className="flex flex-col gap-1 items-start w-[80%] pb-4">
+                <div className="flex flex-col w-full bg-white border border-border rounded-lg px-3 pt-3 pb-1 focus-within:border-subsection-4">
+                    <textarea
+                        ref={textareaRef}
+                        rows={1}
+                        value={prompt}
+                        onChange={event => setPrompt(event.target.value)}
+                        onKeyDown={event => {
+                            if (event.key === 'Enter' && !event.shiftKey) {
+                                event.preventDefault(); // stop the textarea from adding a new line
+                                sendPrompt();
+                            }
+                        }}
+                        placeholder="Ask about the platform, datasets, and visualizations."
+                        className="w-full text-bodyMd text-text-primary placeholder:text-gray-200 bg-transparent resize-none max-h-48 overflow-y-auto focus:outline-none"
+                    />
+                    <div className="flex flex-row gap-2 items-end self-end p-1">
+                        <span className="text-bodyXs text-gray-400">Press Shift + Enter to create new line</span>
+                        <button
+                            onClick={() => sendPrompt()}
+                            disabled={loading || prompt === ''}
+                            title="Send message"
+                            className={`p-2 rounded-md cursor-pointer bg-primary border border-border/50 focus:outline-none group disabled:opacity-50 disabled:cursor-not-allowed w-fit`}
+                        >
+                            <SendHorizonal className="w-4 h-4 text-white" />
+                        </button>
+                    </div>
+                </div>
+
                 <button
                     onClick={exportChatToMarkdown}
                     disabled={messages.length === 0}
                     title="Export chat as Markdown"
-                    className="p-3 rounded-md cursor-pointer bg-white border border-border/50 hover:bg-subsection-1 hover:border-subsection-3 focus:outline-none focus:border-subsection-3 focus:bg-subsection-1 group disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={`text-bodyXs font-bold ${messages.length > 0 ? 'text-primary cursor-pointer' : 'text-gray-400/70 cursor-not-allowed'}`}
                 >
-                    <Download className="w-4 h-4 text-text-primary group-hover:text-primary group-focus:text-primary" />
+                    Download chat
                 </button>
             </div>
         </div>
