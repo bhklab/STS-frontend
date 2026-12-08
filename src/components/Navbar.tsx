@@ -30,8 +30,9 @@ const Navbar: React.FC = () => {
     const [y, setY] = useState(0);
 
     useEffect(() => {
-        window.addEventListener('scroll', () => setY(window.scrollY));
-        return () => window.removeEventListener('scroll', () => setY(window.scrollY));
+        const handleScroll = () => setY(window.scrollY);
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
     const navItems = [
@@ -44,7 +45,7 @@ const Navbar: React.FC = () => {
 
     return (
         <div
-            className={`sticky top-0 flex flex-row gap-4 items-center px-4 w-full bg-white py-1 z-20 ${
+            className={`fixed top-0 w-full flex flex-row gap-4 items-center px-4 bg-white py-1 z-50 ${
                 y > 10 ? 'shadow-xl' : 'shadow-sm'
             }`}
         >
