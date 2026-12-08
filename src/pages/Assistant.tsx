@@ -1,4 +1,4 @@
-import { Download, SendHorizonal, AppWindow, Telescope, Microscope, Hospital, ArrowUpRight } from 'lucide-react';
+import { SendHorizonal, AppWindow, Telescope, Microscope, Hospital, SquarePen } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -66,8 +66,7 @@ const Assistant: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-    // Grow the text box to fit its content (up to the max height set in its classes).
-    // Runs whenever the text changes, so it also shrinks back to one line after sending.
+    // Grow the text box to fit its content. Shrinks after sending message.
     useEffect(() => {
         const textarea = textareaRef.current;
         if (!textarea) return;
@@ -171,6 +170,12 @@ const Assistant: React.FC = () => {
                         </div>
                     </div>
                 )}
+                {messages.length > 0 ? (
+                    <button className="text-primary cursor-pointer self-end" onClick={() => window.location.reload()}>
+                        <SquarePen className="w-6 h-6" />
+                    </button>
+                ) : null}
+
                 {messages.map((message, index) => (
                     <div
                         key={index}
@@ -180,7 +185,6 @@ const Assistant: React.FC = () => {
                                 : 'self-start bg-white rounded-md border border-border'
                         }`}
                     >
-                        <span className="text-headingXl">placeholder</span>
                         {message.role === 'model' ? (
                             <Markdown remarkPlugins={[remarkGfm]} components={markdownStyles}>
                                 {message.text}
