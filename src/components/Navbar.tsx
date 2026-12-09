@@ -55,9 +55,9 @@ const Navbar: React.FC = () => {
             <div className="flex flex-row gap-4 w-full items-center justify-between">
                 <div className="flex flex-row gap-4">
                     <img
-                        src="/logos/sts_portal-logo-2.png"
+                        src="/logos/sts-logo3.png"
                         alt="logo"
-                        className="w-14 hover:cursor-pointer transition-transform duration-300 ease-out hover:-rotate-12"
+                        className="w-14 hover:cursor-pointer transition-transform duration-300 ease-out hover:-rotate-30"
                         onClick={() => navigate('/')}
                     />
                     {navItems.map(item =>
