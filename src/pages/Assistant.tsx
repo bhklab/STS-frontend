@@ -35,7 +35,7 @@ const suggestions = [
     },
     {
         title: 'Dataset Exploration',
-        question: 'Is ATRX expression different in LMS compared to other tissues?',
+        question: 'Is ATRX, PTEN, and RB1 expression different in LMS compared to other histological subtypes?',
         icon: Telescope,
         iconColours: 'bg-emerald-50 text-emerald-700'
     },
