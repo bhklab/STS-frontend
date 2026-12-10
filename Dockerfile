@@ -13,21 +13,16 @@ COPY . .
 # Build the Vite app (outputs to /app/dist by default)
 RUN npm run build
 
-# Stage 2: Serve the application
-FROM node:22.18.0-slim
+# Stage 2: Serve the application with nginx
+FROM nginx:1.27-alpine
 
-WORKDIR /app
+# Replace nginx's default site with ours: serves the app and forwards /api to the backend
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Install 'serve' to run a lightweight static file server
-RUN npm install -g serve
+# Copy the built assets from the builder stage into the folder nginx serves
+COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy the built assets from the builder stage
-COPY --from=builder /app/dist ./dist
-
-# Cloud Run injects the PORT environment variable (default is 8080)
-ENV PORT=8080
+# Cloud Run sends traffic to port 8080 (matches "listen" in nginx.conf)
 EXPOSE 8080
 
-# Run 'serve' in single-page application mode (-s) so React Router handles routing.
-# It binds to the PORT dynamically injected by Cloud Run.
-CMD ["sh", "-c", "serve -s dist -l tcp://0.0.0.0:${PORT}"]
+# The nginx image already starts nginx by default, so no CMD is needed
