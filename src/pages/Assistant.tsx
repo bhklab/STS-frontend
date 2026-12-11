@@ -136,15 +136,15 @@ const Assistant: React.FC = () => {
             {messages.length > 0 ? (
                 <button
                     disabled={loading}
-                    className={`fixed top-20 left-4 ${loading ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-primary'}`}
+                    className={`fixed top-18 left-2 group p-1 ${loading ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-primary'}`}
                     onClick={() => setMessages([])}
                 >
-                    <SquarePen className="w-6 h-6 stroke-2 hover:stroke-[2.5]" />
+                    <SquarePen className="w-5 h-5 stroke-2 hover:stroke-[2.5]" />
                 </button>
             ) : null}
             <div className="flex flex-col gap-3 flex-1 w-[80%] overflow-y-auto mt-20 rounded-sm p-2">
                 {messages.length === 0 && (
-                    <div className="flex flex-col gap-4 items-center justify-center h-full">
+                    <div className="flex flex-col gap-4 items-center justify-center flex-1">
                         <p className="text-bodyLg text-text-secondary">
                             Pick a suggestion below or type your own question.
                         </p>
