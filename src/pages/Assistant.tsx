@@ -1,4 +1,4 @@
-import { SendHorizonal, AppWindow, Telescope, Microscope, Hospital, SquarePen } from 'lucide-react';
+import { SendHorizonal, AppWindow, Telescope, Microscope, Hospital, SquarePen, ChartSpline } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -22,7 +22,18 @@ const markdownStyles: Components = {
     th: ({ children }) => (
         <th className="border border-border bg-background px-2 py-1 text-left font-semibold">{children}</th>
     ),
-    td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>
+    td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>,
+    // Open links (e.g. to a pre-filled visualization) in a new tab, so the chat isn't lost
+    a: ({ href, children }) => (
+        <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary font-medium underline underline-offset-2 hover:text-subsection-5"
+        >
+            {children}
+        </a>
+    )
 };
 
 // Starter questions shown before the first message. Each card gets its own accent colour.
@@ -50,6 +61,13 @@ const suggestions = [
         question: 'In which sarcoma subtypes is MDM2 amplification most frequently observed for the clinical datasets?',
         icon: Hospital,
         iconColours: 'bg-amber-50 text-amber-700'
+    },
+    {
+        title: 'Plot Visualization',
+        question:
+            'Show a violin plot of TP53 and CDK4 RNA-seq expression in the TCGA dataset for female patients with LMS histology.',
+        icon: ChartSpline,
+        iconColours: 'bg-rose-50 text-rose-700'
     }
 ];
 
@@ -157,7 +175,9 @@ const Assistant: React.FC = () => {
                                     <button
                                         key={suggestion.title}
                                         onClick={() => sendPrompt(suggestion.question)}
-                                        className="group flex flex-row gap-4 items-start h-full p-5 text-left bg-white border border-border rounded-xl cursor-pointer transition duration-200 hover:border-gray-300 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                                        // md:odd:last:col-span-2: with an odd number of cards, the last one
+                                        // spans both columns instead of leaving an empty gap beside it
+                                        className="group flex flex-row gap-4 items-start h-full p-5 md:odd:last:col-span-2 text-left bg-white border border-border rounded-xl cursor-pointer transition duration-200 hover:border-gray-300 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                     >
                                         <div
                                             className={`flex items-center justify-center shrink-0 w-10 h-10 rounded-lg ${suggestion.iconColours}`}
