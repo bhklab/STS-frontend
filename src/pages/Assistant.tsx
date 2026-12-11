@@ -47,7 +47,7 @@ const suggestions = [
     },
     {
         title: 'Clinical Exploration',
-        question: 'In which sarcoma subtypes is MDM2 amplification most frequently observed?',
+        question: 'In which sarcoma subtypes is MDM2 amplification most frequently observed for the clinical datasets?',
         icon: Hospital,
         iconColours: 'bg-amber-50 text-amber-700'
     }
