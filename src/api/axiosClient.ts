@@ -1,14 +1,21 @@
 import axios from 'axios';
+import { getAccessToken } from '../auth/tokenStorage';
 
-// If VITE_API_BASE_URL is not set or empty, baseURL is an empty string (relative paths like /api/...)
-// If VITE_API_BASE_URL is set (e.g. https://sts-backend-xyz.a.run.app), baseURL prefixes all requests
-const baseURL = import.meta.env.VITE_API_BASE_URL || '';
-
+// local development: the proxy in vite.config.ts forwards /api to the backend
+// production: nginx.conf forwards /api to the backend Cloud Run service
 const apiClient = axios.create({
-    baseURL,
     headers: {
         'Content-Type': 'application/json',
     },
+});
+
+// Attach the login token (if there is one) to every request, so the backend knows who is asking.
+apiClient.interceptors.request.use(config => {
+    const token = getAccessToken();
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
 });
 
 export default apiClient;

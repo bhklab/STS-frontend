@@ -1,8 +1,11 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Tooltip, type TooltipPassThroughOptions } from 'primereact/tooltip';
+import { Menu } from 'primereact/menu';
+import type { MenuItem } from 'primereact/menuitem';
 import { CircleUser } from 'lucide-react';
+import { useAuth } from '../auth/AuthContext';
 
 const tooltipPt: TooltipPassThroughOptions = {
     arrow: {
@@ -28,6 +31,9 @@ const Navbar: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
 
+    const { user, logout } = useAuth();
+    const accountMenuRef = useRef<Menu>(null);
+
     const [y, setY] = useState(0);
 
     useEffect(() => {
@@ -35,6 +41,26 @@ const Navbar: React.FC = () => {
         window.addEventListener('scroll', handleScroll);
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
+
+    // Items in the account menu that opens from the user icon when logged in
+    const accountMenuItems: MenuItem[] = user
+        ? [
+              {
+                  label: `${user.firstName} ${user.lastName}`,
+                  items: [
+                      { label: user.email, icon: 'pi pi-envelope', disabled: true },
+                      {
+                          label: 'Log out',
+                          icon: 'pi pi-sign-out',
+                          command: () => {
+                              logout();
+                              navigate('/');
+                          }
+                      }
+                  ]
+              }
+          ]
+        : [];
 
     const navItems = [
         { label: 'Visualizations', path: '/visualizations', comingSoon: false, id: 'visualizations' },
@@ -105,9 +131,30 @@ const Navbar: React.FC = () => {
                     )}
                 </div>
 
-                <button className="text-primary cursor-pointer group" onClick={() => navigate('/login')}>
-                    <CircleUser className="w-7 h-7 group-hover:stroke-[2.25]" />
-                </button>
+                {user ? (
+                    // Logged in: the icon opens a small menu with the user's name and "Log out"
+                    <>
+                        <Menu model={accountMenuItems} popup ref={accountMenuRef} popupAlignment="right" />
+                        <button
+                            className="flex flex-row items-center gap-2 text-primary cursor-pointer group"
+                            title="Account"
+                            onClick={event => accountMenuRef.current?.toggle(event)}
+                        >
+                            <span className="text-bodyMd text-text-secondary group-hover:text-primary">
+                                {user.email}
+                            </span>
+                            <CircleUser className="w-7 h-7 group-hover:stroke-[2.25]" />
+                        </button>
+                    </>
+                ) : (
+                    <button
+                        className="text-primary cursor-pointer group"
+                        title="Log in"
+                        onClick={() => navigate('/login')}
+                    >
+                        <CircleUser className="w-7 h-7 group-hover:stroke-[2.25]" />
+                    </button>
+                )}
             </div>
         </div>
     );
