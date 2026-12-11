@@ -99,8 +99,8 @@ const Home: React.FC = () => {
     }, []);
 
     return (
-        <div className="flex flex-col bg-background min-h-screen justify-center items-center">
-            <div className="flex flex-col justify-center items-center w-full px-24 py-20 max-w-[2200px]">
+        <div className="flex flex-col bg-background min-h-screen px-24 py-20 justify-center items-center">
+            <div className="flex flex-col justify-center items-center w-full max-w-[2200px]">
                 <div className="flex flex-row md:flex-col gap-32 items-baseline mb-40">
                     <div className="flex flex-col gap-6 justify-center flex-1 w-full">
                         <div className="flex flex-col gap-1">

@@ -361,7 +361,7 @@ const Datasets: React.FC = () => {
     }, [clinicalDatasets]);
 
     return (
-        <div className="flex flex-col bg-background gap-10 min-h-screen m-auto px-10 py-10 w-full">
+        <div className="flex flex-col bg-background gap-10 min-h-screen m-auto px-10 py-24 w-full">
             {/* Overview Pie / Doughnut Charts */}
             {loading ? (
                 <div className="w-full flex flex-col gap-6 justify-center items-center h-96">
