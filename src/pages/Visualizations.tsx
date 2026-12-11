@@ -423,9 +423,9 @@ const Visualizations: React.FC = () => {
     };
 
     return (
-        <div className="w-full bg-background px-10 py-10 wrap:py-4">
+        <div className="w-full bg-background px-10 py-24 min-h-screen">
             <div
-                className={`flex flex-row gap-4 max-w-[2000px] m-auto min-h-screen justify-center items-start wrap:justify-start wrap:flex-col wrap:w-full`}
+                className={`flex flex-row gap-4 max-w-[2000px] m-auto justify-center items-start wrap:justify-start wrap:flex-col wrap:w-full`}
             >
                 <Tooltip target=".preclinical-icon" pt={tooltipPt} />
                 <Tooltip target=".clinical-icon" pt={tooltipPt} />
