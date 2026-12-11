@@ -36,13 +36,6 @@ interface ClusterTileDetailProps {
     onClose: () => void;
 }
 
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-const getTileImageUrl = (url: string) => {
-    if (!url) return '';
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    return `${apiBaseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
-};
-
 const ClusterTileDetail: React.FC<ClusterTileDetailProps> = ({ cluster, color, onClose }) => {
     const [selectedTile, setSelectedTile] = useState<ExemplarTile | null>(null);
 
@@ -126,7 +119,7 @@ const ClusterTileDetail: React.FC<ClusterTileDetailProps> = ({ cluster, color, o
                             {/* Image container */}
                             <div className="relative w-full aspect-square bg-slate-100 overflow-hidden">
                                 <img
-                                    src={getTileImageUrl(tile.crop_url)}
+                                    src={tile.crop_url}
                                     alt={`Tile ${tile.tile_id}`}
                                     loading="lazy"
                                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -180,7 +173,7 @@ const ClusterTileDetail: React.FC<ClusterTileDetailProps> = ({ cluster, color, o
 
                         <div className="w-full aspect-square bg-slate-100 rounded-md overflow-hidden border border-border">
                             <img
-                                src={getTileImageUrl(selectedTile.crop_url)}
+                                src={selectedTile.crop_url}
                                 alt="High-resolution tile"
                                 className="w-full h-full object-cover"
                             />
