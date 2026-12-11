@@ -178,7 +178,6 @@ const Navbar: React.FC = () => {
                                     </div>
                                 </div>
 
-                                {/* Actions */}
                                 <div className="flex flex-col p-1.5 border-t border-border">
                                     <button
                                         className="flex flex-row items-center gap-3 w-full px-3 py-2 rounded-lg text-bodyMd text-text-primary cursor-pointer transition-colors duration-150 hover:bg-red-50 hover:text-red-700"
@@ -192,12 +191,10 @@ const Navbar: React.FC = () => {
                         </OverlayPanel>
                     </>
                 ) : (
-                    // Logged out: a "Log in" button
                     <button
                         className="flex flex-row items-center gap-2 px-4 py-1.5 rounded-full border border-primary text-primary text-bodyMd font-medium cursor-pointer transition-colors duration-200 hover:bg-primary hover:text-white"
                         onClick={() => navigate('/login')}
                     >
-                        <LogIn className="w-4 h-4" />
                         Log in
                     </button>
                 )}
