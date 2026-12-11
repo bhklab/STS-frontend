@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router';
 import { Dropdown } from 'primereact/dropdown';
 import { Hospital, Microscope } from 'lucide-react';
 import DotPlot from '../components/DotPlot';
@@ -50,6 +51,85 @@ const AGE_RANGES: AgeRange[] = [
     { label: '95+', min: 95, max: 110 }
 ];
 
+const VISUALIZATION_TYPES = ['Scatter Plot', 'Heatmap', 'Violin Plot'];
+const RESPONSE_TYPES = ['AAC', 'IC50'];
+const CLUSTER_COUNTS = [5, 10, 15, 20, 25, 30];
+const IMAGING_COLOR_OPTIONS = ['cluster', 'histology', 'tissue'] as const;
+type ImagingColorBy = (typeof IMAGING_COLOR_OPTIONS)[number];
+
+// Settings that can be pre-selected from the page URL, so a link (e.g. from the AI assistant)
+// opens straight to a ready plot. Every parameter is optional; anything missing or not
+// recognised falls back to the normal default. List parameters are repeated, e.g.
+//
+//   /visualizations?dataset=3&layer=RNA-seq&plot=Violin%20Plot&genes=TP53&genes=MDM2&sex=Female
+//
+//   dataset        dataset id
+//   layer          data layer name, e.g. RNA-seq, Mutation, Treatment Response, Pathology
+//   plot           Scatter Plot | Heatmap | Violin Plot
+//   genes          gene symbols or ids (up to 10)
+//   drugs          drug treatment ids (up to 10, Treatment Response only)
+//   response       AAC | IC50 (Treatment Response only)
+//   clusters       5 | 10 | 15 | 20 | 25 | 30 (Pathology only)
+//   color          cluster | histology | tissue (Pathology only)
+//   sex, age, subtype, race, histology, fda   filters, matching the filter options on the page
+interface VisualizationLink {
+    datasetId: number | null;
+    layer: string | null;
+    plot: string | null;
+    genes: string[];
+    drugs: string[];
+    response: string | null;
+    clusters: number | null;
+    color: ImagingColorBy | null;
+    sex: string[];
+    age: string[];
+    subtype: string[];
+    race: string[];
+    histology: string[];
+    fda: string | null;
+}
+
+const readVisualizationLink = (searchParams: URLSearchParams): VisualizationLink => {
+    // Only keep a single value if it is one of the allowed options
+    const pickAllowed = (value: string | null, allowed: string[]) =>
+        value !== null && allowed.includes(value) ? value : null;
+
+    const datasetId = Number(searchParams.get('dataset'));
+    const clusters = Number(searchParams.get('clusters'));
+    const color = searchParams.get('color');
+    const allAgeLabels = AGE_RANGES.map(range => range.label);
+
+    return {
+        datasetId: Number.isInteger(datasetId) && datasetId > 0 ? datasetId : null,
+        layer: searchParams.get('layer'),
+        plot: pickAllowed(searchParams.get('plot'), VISUALIZATION_TYPES),
+        genes: searchParams.getAll('genes'),
+        drugs: searchParams.getAll('drugs'),
+        response: pickAllowed(searchParams.get('response'), RESPONSE_TYPES),
+        clusters: CLUSTER_COUNTS.includes(clusters) ? clusters : null,
+        color: IMAGING_COLOR_OPTIONS.find(option => option === color) ?? null,
+        sex: searchParams.getAll('sex'),
+        age: searchParams.getAll('age').filter(label => allAgeLabels.includes(label)),
+        subtype: searchParams.getAll('subtype'),
+        race: searchParams.getAll('race'),
+        histology: searchParams.getAll('histology'),
+        fda: pickAllowed(searchParams.get('fda'), ['Yes', 'No'])
+    };
+};
+
+// Find the options whose id or name matches the requested values (ignoring upper/lower case)
+const findRequestedOptions = <Option,>(
+    options: Option[],
+    requested: string[],
+    getNames: (option: Option) => string[]
+): Option[] => {
+    const wanted = requested.map(value => value.toLowerCase());
+    const matches = options.filter(option =>
+        getNames(option).some(name => wanted.includes(String(name).toLowerCase()))
+    );
+    return matches.slice(0, 10); // the selectors allow at most 10
+};
+
 const tooltipPt: TooltipPassThroughOptions = {
     arrow: {
         style: {
@@ -71,25 +151,29 @@ const tooltipPt: TooltipPassThroughOptions = {
 };
 
 const Visualizations: React.FC = () => {
+    // Settings requested in the URL. Read once when the page opens.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [initialLink] = useState(() => readVisualizationLink(searchParams));
+
+    // The link is applied step by step as datasets, layers and genes/drugs load.
+    // Set to null as soon as the user changes the dataset or layer themselves.
+    const linkRef = useRef<VisualizationLink | null>(initialLink);
+
     const [clinical, setClinical] = useState(false);
     const [dataset, setDataset] = useState<Dataset | null>(null);
     const [preclinicalDatasets, setPreclinicalDatasets] = useState<Dataset[]>([]);
     const [clinicalDatasets, setClinicalDatasets] = useState<Dataset[]>([]);
 
-    const [availableVisualizations, setAvailableVisualizations] = useState<String[]>([
-        'Scatter Plot',
-        'Heatmap',
-        'Violin Plot'
-    ]);
-    const [visualization, setVisualization] = useState('Scatter Plot');
+    const [availableVisualizations, setAvailableVisualizations] = useState<String[]>(VISUALIZATION_TYPES);
+    const [visualization, setVisualization] = useState(initialLink.plot ?? 'Scatter Plot');
 
     // Data layer state
     const [availableLayers, setAvailableLayers] = useState<String[]>([]);
     const [layer, setLayer] = useState<String>('RNA-seq');
 
     // Response type state
-    const [availableResponseTypes, setAvailableResponseTypes] = useState<String[]>(['AAC', 'IC50']);
-    const [responseType, setResponseType] = useState<String>('AAC');
+    const [availableResponseTypes, setAvailableResponseTypes] = useState<String[]>(RESPONSE_TYPES);
+    const [responseType, setResponseType] = useState<String>(initialLink.response ?? 'AAC');
 
     // Gene state
     const [availableGenes, setAvailableGenes] = useState<Gene[]>([]);
@@ -110,19 +194,19 @@ const Visualizations: React.FC = () => {
     } | null>(null);
     const [retrievingImaging, setRetrievingImaging] = useState(false);
     const [selectedClusterId, setSelectedClusterId] = useState<number | null>(null);
-    const [nClusters, setNClusters] = useState<number>(10);
-    const [imagingColorBy, setImagingColorBy] = useState<'cluster' | 'histology' | 'tissue'>('cluster');
+    const [nClusters, setNClusters] = useState<number>(initialLink.clusters ?? 10);
+    const [imagingColorBy, setImagingColorBy] = useState<ImagingColorBy>(initialLink.color ?? 'cluster');
 
     // Plot Data state
     const [plotData, setPlotData] = useState<Record<string, PlotDataPoint[]>>({});
 
     // Filter state
-    const [filterSex, setFilterSex] = useState<string[]>([]);
-    const [filterAge, setFilterAge] = useState<string[]>([]);
-    const [filterSecondLevel, setFilterSecondLevel] = useState<string[]>([]);
-    const [filterFdaApproval, setFilterFdaApproval] = useState<string | null>(null);
-    const [filterRace, setFilterRace] = useState<string[]>([]);
-    const [filterHistology, setFilterHistology] = useState<string[]>([]);
+    const [filterSex, setFilterSex] = useState<string[]>(initialLink.sex);
+    const [filterAge, setFilterAge] = useState<string[]>(initialLink.age);
+    const [filterSecondLevel, setFilterSecondLevel] = useState<string[]>(initialLink.subtype);
+    const [filterFdaApproval, setFilterFdaApproval] = useState<string | null>(initialLink.fda);
+    const [filterRace, setFilterRace] = useState<string[]>(initialLink.race);
+    const [filterHistology, setFilterHistology] = useState<string[]>(initialLink.histology);
 
     const isTreatment = layer === 'Treatment Response'; // True, if 'Treatment Response' is selected
     const isImaging = layer === 'Pathology'; // True, if 'Pathology' is selected
@@ -231,7 +315,13 @@ const Visualizations: React.FC = () => {
             });
             setClinicalDatasets(clinicalList);
             setPreclinicalDatasets(preclinicalList);
-            if (res.data.length > 0) {
+
+            // Open the dataset requested in the link, if it exists
+            const linkedDataset = res.data.find((d: Dataset) => d.id === linkRef.current?.datasetId);
+            if (linkedDataset) {
+                setClinical(linkedDataset.clinical);
+                setDataset(linkedDataset);
+            } else if (res.data.length > 0) {
                 setDataset(res.data[0]);
             }
         };
@@ -253,7 +343,16 @@ const Visualizations: React.FC = () => {
         setFilterHistology([]);
     };
 
+    // Once the user changes the selection themselves, stop applying the link
+    // and remove it from the URL so a refresh doesn't bring it back.
+    const stopUsingLink = () => {
+        if (linkRef.current === null) return;
+        linkRef.current = null;
+        setSearchParams({}, { replace: true });
+    };
+
     const selectDataset = async (dataset: Dataset) => {
+        stopUsingLink();
         setDataset(dataset);
         setAvailableLayers([]);
         setAvailableGenes([]);
@@ -298,7 +397,9 @@ const Visualizations: React.FC = () => {
         setPlotData({});
         setImagingData(null);
         setSelectedClusterId(null);
-        const firstLayer = res.data[0];
+        // Use the layer requested in the link if this dataset has it, otherwise the first one
+        const linkedLayer = res.data.find((name: string) => name === linkRef.current?.layer);
+        const firstLayer = linkedLayer ?? res.data[0];
         setLayer(firstLayer);
         if (firstLayer === 'Treatment Response') {
             if (!responseType) setResponseType('AAC');
@@ -320,6 +421,7 @@ const Visualizations: React.FC = () => {
     };
 
     const selectDataLayer = async (layer: String) => {
+        stopUsingLink();
         setLayer(layer);
         setSelectedGenes([]);
         setSelectedDrugs([]);
@@ -349,6 +451,15 @@ const Visualizations: React.FC = () => {
                 }
             });
             setAvailableGenes(res.data);
+
+            // Select the genes requested in the link (matched by symbol or id) and draw the plot
+            const linkedGenes = findRequestedOptions<Gene>(res.data, linkRef.current?.genes ?? [], gene => [
+                gene.name,
+                gene.gene_id
+            ]);
+            if (linkedGenes.length > 0) {
+                selectGenes(linkedGenes, dataset_id, layer);
+            }
         } catch (err) {
             console.error('Failed to retrieve genes/antigens/probes:', err);
             setAvailableGenes([]);
@@ -357,16 +468,18 @@ const Visualizations: React.FC = () => {
         }
     };
 
-    const selectGenes = async (genes: Gene[]) => {
+    // datasetId and layerName are passed in when called during page load (from a link),
+    // since the dataset and layer state may not have updated yet at that point.
+    const selectGenes = async (genes: Gene[], datasetId = dataset?.id, layerName = layer) => {
         setSelectedGenes(genes);
-        if (!dataset || genes.length === 0) {
+        if (!datasetId || genes.length === 0) {
             setPlotData({});
             return;
         }
         const res = await apiClient.get(`/api/data-layer/molecular-profile`, {
             params: {
-                dataset_id: dataset.id,
-                molecular_profile: layer,
+                dataset_id: datasetId,
+                molecular_profile: layerName,
                 gene: genes.map((gene: Gene) => gene.gene_id)
             },
             paramsSerializer: {
@@ -396,6 +509,14 @@ const Visualizations: React.FC = () => {
                 }
             });
             setAvailableDrugs(res.data);
+
+            // Select the drugs requested in the link and draw the plot
+            const linkedDrugs = findRequestedOptions<Drug>(res.data, linkRef.current?.drugs ?? [], drug => [
+                drug.treatment_id
+            ]);
+            if (linkedDrugs.length > 0) {
+                selectDrugs(linkedDrugs, dataset_id);
+            }
         } catch (err) {
             console.error('Failed to retrieve drugs:', err);
             setAvailableDrugs([]);
@@ -404,15 +525,16 @@ const Visualizations: React.FC = () => {
         }
     };
 
-    const selectDrugs = async (drugs: Drug[]) => {
+    // datasetId is passed in when called during page load (from a link), see selectGenes
+    const selectDrugs = async (drugs: Drug[], datasetId = dataset?.id) => {
         setSelectedDrugs(drugs);
-        if (!dataset || drugs.length === 0) {
+        if (!datasetId || drugs.length === 0) {
             setPlotData({});
             return;
         }
         const res = await apiClient.get(`/api/data-layer/treatment-response`, {
             params: {
-                dataset_id: dataset.id,
+                dataset_id: datasetId,
                 drug: drugs.map((drug: Drug) => drug.treatment_id)
             },
             paramsSerializer: {
